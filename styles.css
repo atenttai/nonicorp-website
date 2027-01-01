@@ -392,7 +392,7 @@ body.intro-first .glyph:nth-child(7) { transition-delay: 0.96s; }
 body.intro-first .glyph:nth-child(8) { transition-delay: 1.04s; }
 
 body.intro-return .brand-mark {
-  animation: returnLogo 0.72s var(--transition-smooth) both;
+  animation: returnLogo 0.72s var(--transition-smooth);
 }
 
 @keyframes returnLogo {

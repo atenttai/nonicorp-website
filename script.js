@@ -181,7 +181,7 @@ const CONTACT_FORM_ENDPOINT = '';
     if (introFinished) return;
     introFinished = true;
     clearIntroTimers();
-    document.body.classList.remove('is-booting', 'is-loading');
+    document.body.classList.remove('is-booting', 'is-loading', 'intro-return', 'intro-first');
     if (introHud) introHud.classList.remove('is-visible');
     if (window.NONICORP_EARTH && window.NONICORP_EARTH.skipIntroZoom) {
       window.NONICORP_EARTH.skipIntroZoom();
@@ -229,6 +229,10 @@ const CONTACT_FORM_ENDPOINT = '';
             window.setTimeout(() => introHud.classList.remove('is-visible'), 1600)
           );
         }
+        // Clear intro-return once animation ends so inline FLIP transform works
+        introTimers.push(
+          window.setTimeout(() => document.body.classList.remove('intro-return'), 760)
+        );
         introFinished = true;
         return;
       }
@@ -436,6 +440,7 @@ const CONTACT_FORM_ENDPOINT = '';
     if (!template) return;
 
     finishIntro();
+    document.body.classList.remove('intro-return', 'intro-first');
     activeSection = section;
     panelTitle.textContent = section;
     panelBody.innerHTML = '';
@@ -455,9 +460,10 @@ const CONTACT_FORM_ENDPOINT = '';
 
     window.requestAnimationFrame(() => {
       panelBackdrop.classList.add('is-visible');
-      // Measure slot after panel layout settles to fly logo straight into top-left
+      // Measure slot now and re-sync after panel entrance transition finishes
       window.requestAnimationFrame(positionLogoInPanel);
-      window.setTimeout(positionLogoInPanel, 120);
+      window.setTimeout(positionLogoInPanel, 180);
+      window.setTimeout(positionLogoInPanel, 520);
     });
 
     if (window.location.hash !== `#${section}`) {
