@@ -1,5 +1,5 @@
 /* ==========================================================================
-   NONICORP — Interactive Starfield, Menu & Section Panels
+   NONICORP — Live Tech Mesh Canvas, Intro Choreography & FLIP Logo Motion
    ========================================================================== */
 
 /**
@@ -12,77 +12,234 @@ const CONTACT_FORM_ENDPOINT = '';
 (function () {
   'use strict';
 
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VISITED_KEY = 'nonicorp_visited_v2';
+
   /* ------------------------------------------------------------------------
-     1. Subtle Twinkling Starfield Canvas
+     1. Live Interactive Tech Mesh Network + Deep Starfield Canvas
      ------------------------------------------------------------------------ */
-  const canvas = document.getElementById('starfield');
+  const canvas = document.getElementById('meshCanvas');
   const ctx = canvas ? canvas.getContext('2d') : null;
   let stars = [];
-  let animationFrameId = null;
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let nodes = [];
+  let width = window.innerWidth;
+  let height = window.innerHeight;
+  const pointer = { x: -9999, y: -9999 };
+  let animId = null;
 
-  function resizeCanvas() {
+  function initParticles() {
     if (!canvas || !ctx) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    width = window.innerWidth;
+    height = window.innerHeight;
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const count = Math.min(Math.floor((width * height) / 4800), 280);
-    stars = Array.from({ length: count }, () => ({
+    // Distant cosmic dust stars
+    const starCount = Math.min(Math.floor((width * height) / 7200), 190);
+    stars = Array.from({ length: starCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: Math.random() < 0.85 ? 0.6 + Math.random() * 0.9 : 1.3 + Math.random() * 0.8,
-      baseAlpha: 0.25 + Math.random() * 0.65,
-      twinkleSpeed: 0.4 + Math.random() * 1.4,
+      r: 0.45 + Math.random() * 1.05,
+      alpha: 0.2 + Math.random() * 0.55,
+      speed: 0.4 + Math.random() * 1.3,
       phase: Math.random() * Math.PI * 2,
-      tint: Math.random() < 0.25 ? '222, 206, 255' : '255, 255, 255',
+    }));
+
+    // Connected tech mesh nodes
+    const nodeCount = Math.min(Math.floor((width * height) / 22000), 68);
+    nodes = Array.from({ length: nodeCount }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      vx: (Math.random() - 0.5) * 0.32,
+      vy: (Math.random() - 0.5) * 0.32,
+      r: 1.2 + Math.random() * 1.4,
+      hue: Math.random() < 0.35 ? '168, 232, 255' : '212, 194, 255',
     }));
   }
 
-  function renderStars(time) {
+  function drawMesh(time) {
     if (!canvas || !ctx) return;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
     ctx.clearRect(0, 0, width, height);
-
     const t = time * 0.001;
+
+    // 1. Twinkling stars
     for (let i = 0; i < stars.length; i += 1) {
       const s = stars[i];
-      const twinkle = prefersReducedMotion
-        ? 1
-        : 0.65 + 0.35 * Math.sin(t * s.twinkleSpeed + s.phase);
+      const twinkle = prefersReducedMotion ? 1 : 0.6 + 0.4 * Math.sin(t * s.speed + s.phase);
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${s.tint}, ${(s.baseAlpha * twinkle).toFixed(3)})`;
+      ctx.fillStyle = `rgba(255, 255, 255, ${(s.alpha * twinkle).toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // 2. Move mesh nodes gently
+    const maxDist = Math.min(Math.max(width * 0.11, 115), 165);
+    const mouseDist = 175;
+
+    for (let i = 0; i < nodes.length; i += 1) {
+      const n = nodes[i];
+      if (!prefersReducedMotion) {
+        n.x += n.vx;
+        n.y += n.vy;
+        if (n.x < -10) n.x = width + 10;
+        if (n.x > width + 10) n.x = -10;
+        if (n.y < -10) n.y = height + 10;
+        if (n.y > height + 10) n.y = -10;
+      }
+
+      // Connect nearby node pairs
+      for (let j = i + 1; j < nodes.length; j += 1) {
+        const m = nodes[j];
+        const dx = n.x - m.x;
+        const dy = n.y - m.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < maxDist) {
+          const op = (1 - dist / maxDist) * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(n.x, n.y);
+          ctx.lineTo(m.x, m.y);
+          ctx.strokeStyle = `rgba(196, 174, 255, ${op.toFixed(3)})`;
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+        }
+      }
+
+      // Interactive connection to pointer
+      const mdx = n.x - pointer.x;
+      const mdy = n.y - pointer.y;
+      const mdist = Math.hypot(mdx, mdy);
+      if (mdist < mouseDist) {
+        const op = (1 - mdist / mouseDist) * 0.42;
+        ctx.beginPath();
+        ctx.moveTo(n.x, n.y);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.strokeStyle = `rgba(168, 232, 255, ${op.toFixed(3)})`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+
+      // Draw glowing node dot
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${n.hue}, 0.72)`;
       ctx.fill();
     }
 
     if (!prefersReducedMotion) {
-      animationFrameId = window.requestAnimationFrame(renderStars);
+      animId = window.requestAnimationFrame(drawMesh);
     }
   }
 
   if (canvas && ctx) {
-    resizeCanvas();
-    renderStars(0);
+    initParticles();
+    drawMesh(0);
     window.addEventListener('resize', () => {
-      resizeCanvas();
-      if (prefersReducedMotion) renderStars(0);
+      initParticles();
+      if (prefersReducedMotion) drawMesh(0);
+    });
+    window.addEventListener('pointermove', (e) => {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+    });
+    window.addEventListener('pointerleave', () => {
+      pointer.x = -9999;
+      pointer.y = -9999;
     });
   }
 
   /* ------------------------------------------------------------------------
-     2. Expandable '=' Navigation Menu
+     2. Cinematic First-Visit Intro & Returning-Visit Micro-Animation
+     ------------------------------------------------------------------------ */
+  const introHud = document.getElementById('introHud');
+  const introLabel = document.getElementById('introLabel');
+  let introFinished = false;
+  let introTimers = [];
+
+  function clearIntroTimers() {
+    introTimers.forEach((t) => window.clearTimeout(t));
+    introTimers = [];
+  }
+
+  function finishIntro() {
+    if (introFinished) return;
+    introFinished = true;
+    clearIntroTimers();
+    document.body.classList.remove('is-booting');
+    if (introHud) introHud.classList.remove('is-visible');
+    try {
+      window.localStorage.setItem(VISITED_KEY, '1');
+    } catch (_) {
+      /* ignore storage restrictions */
+    }
+  }
+
+  function runIntro() {
+    if (prefersReducedMotion) {
+      document.body.classList.remove('is-booting');
+      return;
+    }
+
+    let hasVisited = false;
+    try {
+      hasVisited = window.localStorage.getItem(VISITED_KEY) === '1';
+    } catch (_) {
+      hasVisited = false;
+    }
+
+    if (hasVisited) {
+      // Returning visitor: crisp, short welcome-back animation
+      document.body.classList.remove('is-booting');
+      document.body.classList.add('intro-return');
+      if (introHud && introLabel) {
+        introLabel.textContent = 'WELCOME BACK // SIGNAL RESTORED';
+        introHud.classList.add('is-visible');
+        introTimers.push(
+          window.setTimeout(() => introHud.classList.remove('is-visible'), 1600)
+        );
+      }
+      introFinished = true;
+      return;
+    }
+
+    // First-time visitor: ~2.6s cinematic sequence (click/key to skip)
+    if (introHud && introLabel) {
+      introLabel.textContent = 'INITIALIZING MESH // CYPRUS';
+      introHud.classList.add('is-visible');
+    }
+
+    introTimers.push(
+      window.setTimeout(() => {
+        document.body.classList.remove('is-booting');
+        document.body.classList.add('intro-first');
+        if (introLabel) introLabel.textContent = 'ESTABLISHING P2P LINK // NONICORP';
+      }, 180)
+    );
+
+    introTimers.push(
+      window.setTimeout(() => {
+        if (introLabel) introLabel.textContent = 'ONLINE // CYPRUS NODE ACTIVE';
+      }, 1550)
+    );
+
+    introTimers.push(window.setTimeout(finishIntro, 2450));
+
+    window.addEventListener('pointerdown', finishIntro, { once: true });
+    window.addEventListener('keydown', finishIntro, { once: true });
+  }
+
+  runIntro();
+
+  /* ------------------------------------------------------------------------
+     3. Expandable '=' Navigation Menu
      ------------------------------------------------------------------------ */
   const menuToggle = document.getElementById('menuToggle');
   const mainNav = document.getElementById('mainNav');
   const navLinks = Array.from(document.querySelectorAll('.nav-link'));
-  const brandReset = document.getElementById('brandReset');
+  const brandMark = document.getElementById('brandMark');
 
   let menuOpen = false;
   let activeSection = null;
@@ -92,9 +249,7 @@ const CONTACT_FORM_ENDPOINT = '';
     menuToggle.setAttribute('aria-expanded', String(open));
     if (open) {
       mainNav.hidden = false;
-      window.requestAnimationFrame(() => {
-        mainNav.classList.add('is-open');
-      });
+      window.requestAnimationFrame(() => mainNav.classList.add('is-open'));
     } else {
       mainNav.classList.remove('is-open');
       window.setTimeout(() => {
@@ -108,12 +263,40 @@ const CONTACT_FORM_ENDPOINT = '';
   });
 
   /* ------------------------------------------------------------------------
-     3. Floating Glass Section Panel
+     4. Spatial FLIP Logo Glide to Top-Left of Popup Panel
      ------------------------------------------------------------------------ */
   const panelBackdrop = document.getElementById('panelBackdrop');
+  const panelLogoSlot = document.getElementById('panelLogoSlot');
   const panelTitle = document.getElementById('panelTitle');
   const panelBody = document.getElementById('panelBody');
   const panelClose = document.getElementById('panelClose');
+
+  function positionLogoInPanel() {
+    if (!activeSection || !brandMark || !panelLogoSlot) return;
+    const slotRect = panelLogoSlot.getBoundingClientRect();
+    const centerW = brandMark.offsetWidth || 320;
+    const scale = slotRect.width / centerW;
+
+    const targetCenterX = slotRect.left + slotRect.width / 2;
+    const targetCenterY = slotRect.top + slotRect.height / 2;
+    const dx = targetCenterX - window.innerWidth / 2;
+    const dy = targetCenterY - window.innerHeight / 2;
+
+    brandMark.style.transform = `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${dy.toFixed(1)}px)) scale(${scale.toFixed(3)})`;
+    brandMark.classList.add('in-panel');
+  }
+
+  function resetLogoToCenter() {
+    if (!brandMark) return;
+    brandMark.style.transform = '';
+    brandMark.classList.remove('in-panel');
+  }
+
+  window.addEventListener('resize', () => {
+    if (activeSection) {
+      window.requestAnimationFrame(positionLogoInPanel);
+    }
+  });
 
   function updateActiveNav(section) {
     navLinks.forEach((btn) => {
@@ -169,7 +352,7 @@ const CONTACT_FORM_ENDPOINT = '';
           status.classList.add('is-error');
           status.textContent = 'Could not send message right now. Please try Facebook instead.';
         }
-      } catch (err) {
+      } catch (_) {
         status.classList.add('is-error');
         status.textContent = 'Network error. Please try again or reach out on Facebook.';
       } finally {
@@ -182,6 +365,7 @@ const CONTACT_FORM_ENDPOINT = '';
     const template = document.getElementById(`tpl-${section}`);
     if (!template) return;
 
+    finishIntro();
     activeSection = section;
     panelTitle.textContent = section;
     panelBody.innerHTML = '';
@@ -194,8 +378,16 @@ const CONTACT_FORM_ENDPOINT = '';
 
     document.body.classList.add('panel-open');
     panelBackdrop.hidden = false;
+
+    if (window.NONICORP_EARTH && window.NONICORP_EARTH.setPanelMode) {
+      window.NONICORP_EARTH.setPanelMode(true);
+    }
+
     window.requestAnimationFrame(() => {
       panelBackdrop.classList.add('is-visible');
+      // Measure slot after panel layout settles to fly logo straight into top-left
+      window.requestAnimationFrame(positionLogoInPanel);
+      window.setTimeout(positionLogoInPanel, 120);
     });
 
     if (window.location.hash !== `#${section}`) {
@@ -211,16 +403,19 @@ const CONTACT_FORM_ENDPOINT = '';
     updateActiveNav(null);
     document.body.classList.remove('panel-open');
     panelBackdrop.classList.remove('is-visible');
+    resetLogoToCenter();
+
+    if (window.NONICORP_EARTH && window.NONICORP_EARTH.setPanelMode) {
+      window.NONICORP_EARTH.setPanelMode(false);
+    }
 
     if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
     window.setTimeout(() => {
-      if (!activeSection) {
-        panelBackdrop.hidden = true;
-      }
-    }, 280);
+      if (!activeSection) panelBackdrop.hidden = true;
+    }, 340);
   }
 
   navLinks.forEach((btn) => {
@@ -235,14 +430,18 @@ const CONTACT_FORM_ENDPOINT = '';
   panelClose.addEventListener('click', closePanel);
 
   panelBackdrop.addEventListener('click', (event) => {
-    if (event.target === panelBackdrop) {
-      closePanel();
-    }
+    if (event.target === panelBackdrop) closePanel();
   });
 
-  brandReset.addEventListener('click', () => {
-    closePanel();
-    setMenuOpen(false);
+  brandMark.addEventListener('click', () => {
+    if (activeSection) {
+      closePanel();
+    } else {
+      setMenuOpen(false);
+      if (window.NONICORP_EARTH && window.NONICORP_EARTH.focusCyprus) {
+        window.NONICORP_EARTH.focusCyprus();
+      }
+    }
   });
 
   document.addEventListener('keydown', (event) => {
@@ -255,17 +454,6 @@ const CONTACT_FORM_ENDPOINT = '';
     }
   });
 
-  /* Subtle mouse parallax for the globe on desktop */
-  const globeContainer = document.getElementById('globeContainer');
-  if (globeContainer && !prefersReducedMotion) {
-    document.addEventListener('pointermove', (event) => {
-      if (activeSection || window.innerWidth <= 767) return;
-      const x = (event.clientX / window.innerWidth - 0.5) * 14;
-      const y = (event.clientY / window.innerHeight - 0.5) * 14;
-      globeContainer.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-    });
-  }
-
   /* Open section directly if URL has a matching #hash */
   const initialHash = window.location.hash.replace('#', '').toLowerCase();
   if (initialHash && document.getElementById(`tpl-${initialHash}`)) {
@@ -273,8 +461,7 @@ const CONTACT_FORM_ENDPOINT = '';
     openSection(initialHash);
   }
 
-  /* Clean up animation on page unload */
   window.addEventListener('beforeunload', () => {
-    if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+    if (animId) window.cancelAnimationFrame(animId);
   });
 })();
