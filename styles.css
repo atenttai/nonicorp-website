@@ -47,6 +47,120 @@ body {
 }
 
 /* ==========================================================================
+   Preloader Gate (prevents any pop-in until textures & fonts are ready)
+   ========================================================================== */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 48%, #2e1170 0%, #190744 65%, #110430 100%);
+  opacity: 1;
+  transition: opacity 0.65s var(--transition-smooth), visibility 0.65s ease;
+}
+
+.preloader.is-done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: min(260px, 72vw);
+}
+
+.preloader-mark {
+  width: 34px;
+  height: 34px;
+  opacity: 0.92;
+  filter: drop-shadow(0 0 14px rgba(212, 196, 255, 0.45));
+  animation: preloadPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes preloadPulse {
+  0%, 100% { opacity: 0.62; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+.preloader-bar-track {
+  width: 100%;
+  height: 1.5px;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.preloader-bar-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #b89cff, #a8e8ff, #ffffff);
+  box-shadow: 0 0 10px rgba(168, 232, 255, 0.7);
+  transition: width 0.25s ease-out;
+}
+
+.preloader-text {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  color: rgba(230, 218, 255, 0.72);
+}
+
+/* ==========================================================================
+   Floating 3D-Projected Cyprus Label
+   ========================================================================== */
+
+.cyprus-label {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-9999px, -9999px, 0);
+  transition: opacity 0.35s ease;
+  will-change: transform, opacity;
+}
+
+.cyprus-label.is-visible {
+  opacity: 1;
+}
+
+.cyprus-leader {
+  width: 24px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(168, 232, 255, 0.85), rgba(168, 232, 255, 0.28));
+  transform-origin: left center;
+  transform: rotate(-28deg);
+}
+
+.cyprus-tag {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  color: rgba(205, 240, 255, 0.92);
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba(16, 6, 44, 0.55);
+  border: 1px solid rgba(168, 232, 255, 0.26);
+  transform: translate(-3px, -11px);
+  text-shadow: 0 0 8px rgba(156, 232, 255, 0.5);
+}
+
+/* ==========================================================================
    Live Tech Mesh Network Canvas
    ========================================================================== */
 
@@ -124,29 +238,19 @@ body.is-booting #meshCanvas {
 }
 
 /* Boot & Returning intro states */
+body.is-loading .globe-stage,
 body.is-booting .globe-stage {
   opacity: 0;
-  transform: scale(0.76);
 }
 
 body.intro-first .globe-stage {
   opacity: 1;
-  transform: scale(1);
+  transition: opacity 0.7s ease, transform 0.85s var(--transition-smooth), filter 0.75s var(--transition-smooth);
 }
 
 body.intro-return .globe-stage {
-  animation: returnGlobe 0.78s var(--transition-smooth) both;
-}
-
-@keyframes returnGlobe {
-  0% {
-    opacity: 0.45;
-    transform: scale(0.92);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  opacity: 1;
+  transition: opacity 0.5s ease, transform 0.75s var(--transition-smooth), filter 0.75s var(--transition-smooth);
 }
 
 /* Slight zoom-out & depth dim when a section panel is open */

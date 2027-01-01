@@ -35,7 +35,29 @@
     }
   </script>
 </head>
-<body class="is-booting">
+<body class="is-loading is-booting">
+  <!-- Preloader Gate (keeps everything hidden until textures & fonts are 100% ready) -->
+  <div class="preloader" id="preloader" aria-live="polite">
+    <div class="preloader-inner">
+      <div class="preloader-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <g transform="translate(5, 7)">
+            <polygon points="0,0 6,0 45,49 39,49" fill="#FFFFFF" />
+            <polygon points="15,0 36,0 36,27" fill="#FFFFFF" />
+            <polygon points="12,22 12,49 33,49" fill="#FFFFFF" />
+          </g>
+        </svg>
+      </div>
+      <div class="preloader-bar-track">
+        <div class="preloader-bar-fill" id="preloaderBar"></div>
+      </div>
+      <p class="preloader-text">
+        <span>NONICORP // LOADING</span>
+        <span id="preloaderPct">00%</span>
+      </p>
+    </div>
+  </div>
+
   <!-- Live Interactive Tech Mesh Network + Starfield Canvas -->
   <canvas id="meshCanvas" aria-hidden="true"></canvas>
 
@@ -48,6 +70,12 @@
     <div class="globe-fallback" id="globeFallback" aria-hidden="true">
       <img src="assets/earth-night.jpg" alt="" />
     </div>
+  </div>
+
+  <!-- Projected Floating Micro-Label for Cyprus (positioned in 3D->2D each frame) -->
+  <div class="cyprus-label" id="cyprusLabel" aria-hidden="true">
+    <span class="cyprus-leader"></span>
+    <span class="cyprus-tag">CYPRUS</span>
   </div>
 
   <!-- Intro Status Readout (first visit or brief welcome-back on return) -->

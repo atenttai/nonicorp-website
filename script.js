@@ -13,7 +13,7 @@ const CONTACT_FORM_ENDPOINT = '';
   'use strict';
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const VISITED_KEY = 'nonicorp_visited_v2';
+  const VISITED_KEY = 'nonicorp_visited_v3';
 
   /* ------------------------------------------------------------------------
      1. Live Interactive Tech Mesh Network + Deep Starfield Canvas
@@ -152,12 +152,25 @@ const CONTACT_FORM_ENDPOINT = '';
   }
 
   /* ------------------------------------------------------------------------
-     2. Cinematic First-Visit Intro & Returning-Visit Micro-Animation
+     2. Preloader Gate + Cyprus Zoom-Out Intro & Returning-Visit Micro-Motion
      ------------------------------------------------------------------------ */
+  const preloader = document.getElementById('preloader');
+  const preloaderBar = document.getElementById('preloaderBar');
+  const preloaderPct = document.getElementById('preloaderPct');
   const introHud = document.getElementById('introHud');
   const introLabel = document.getElementById('introLabel');
+
   let introFinished = false;
   let introTimers = [];
+  let earthReady = false;
+  let fontsReady = false;
+  let launchStarted = false;
+
+  function setProgress(pct) {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    if (preloaderBar) preloaderBar.style.width = `${clamped}%`;
+    if (preloaderPct) preloaderPct.textContent = `${String(clamped).padStart(2, '0')}%`;
+  }
 
   function clearIntroTimers() {
     introTimers.forEach((t) => window.clearTimeout(t));
@@ -168,8 +181,11 @@ const CONTACT_FORM_ENDPOINT = '';
     if (introFinished) return;
     introFinished = true;
     clearIntroTimers();
-    document.body.classList.remove('is-booting');
+    document.body.classList.remove('is-booting', 'is-loading');
     if (introHud) introHud.classList.remove('is-visible');
+    if (window.NONICORP_EARTH && window.NONICORP_EARTH.skipIntroZoom) {
+      window.NONICORP_EARTH.skipIntroZoom();
+    }
     try {
       window.localStorage.setItem(VISITED_KEY, '1');
     } catch (_) {
@@ -177,61 +193,115 @@ const CONTACT_FORM_ENDPOINT = '';
     }
   }
 
-  function runIntro() {
-    if (prefersReducedMotion) {
-      document.body.classList.remove('is-booting');
-      return;
-    }
+  function launchExperience() {
+    if (launchStarted) return;
+    launchStarted = true;
+    setProgress(100);
 
-    let hasVisited = false;
-    try {
-      hasVisited = window.localStorage.getItem(VISITED_KEY) === '1';
-    } catch (_) {
-      hasVisited = false;
-    }
+    // Fade preloader smoothly away once ALL textures + fonts are loaded
+    window.setTimeout(() => {
+      if (preloader) preloader.classList.add('is-done');
+      document.body.classList.remove('is-loading');
 
-    if (hasVisited) {
-      // Returning visitor: crisp, short welcome-back animation
-      document.body.classList.remove('is-booting');
-      document.body.classList.add('intro-return');
-      if (introHud && introLabel) {
-        introLabel.textContent = 'WELCOME BACK // SIGNAL RESTORED';
-        introHud.classList.add('is-visible');
-        introTimers.push(
-          window.setTimeout(() => introHud.classList.remove('is-visible'), 1600)
-        );
-      }
-      introFinished = true;
-      return;
-    }
-
-    // First-time visitor: ~2.6s cinematic sequence (click/key to skip)
-    if (introHud && introLabel) {
-      introLabel.textContent = 'INITIALIZING MESH // CYPRUS';
-      introHud.classList.add('is-visible');
-    }
-
-    introTimers.push(
-      window.setTimeout(() => {
+      if (prefersReducedMotion) {
         document.body.classList.remove('is-booting');
-        document.body.classList.add('intro-first');
-        if (introLabel) introLabel.textContent = 'ESTABLISHING P2P LINK // NONICORP';
-      }, 180)
-    );
+        return;
+      }
 
-    introTimers.push(
-      window.setTimeout(() => {
-        if (introLabel) introLabel.textContent = 'ONLINE // CYPRUS NODE ACTIVE';
-      }, 1550)
-    );
+      let hasVisited = false;
+      try {
+        hasVisited = window.localStorage.getItem(VISITED_KEY) === '1';
+      } catch (_) {
+        hasVisited = false;
+      }
 
-    introTimers.push(window.setTimeout(finishIntro, 2450));
+      if (hasVisited) {
+        // Returning visitor: crisp welcome-back animation
+        document.body.classList.remove('is-booting');
+        document.body.classList.add('intro-return');
+        if (window.NONICORP_EARTH && window.NONICORP_EARTH.startIntroZoom) {
+          window.NONICORP_EARTH.startIntroZoom(false);
+        }
+        if (introHud && introLabel) {
+          introLabel.textContent = 'WELCOME BACK // SIGNAL RESTORED';
+          introHud.classList.add('is-visible');
+          introTimers.push(
+            window.setTimeout(() => introHud.classList.remove('is-visible'), 1600)
+          );
+        }
+        introFinished = true;
+        return;
+      }
 
-    window.addEventListener('pointerdown', finishIntro, { once: true });
-    window.addEventListener('keydown', finishIntro, { once: true });
+      // First-time visitor: Cyprus close-up -> full planet zoom-out -> logo draw
+      if (window.NONICORP_EARTH && window.NONICORP_EARTH.startIntroZoom) {
+        window.NONICORP_EARTH.startIntroZoom(true);
+      }
+
+      document.body.classList.add('intro-first');
+      if (introHud && introLabel) {
+        introLabel.textContent = 'LOCATING NODE // CYPRUS';
+        introHud.classList.add('is-visible');
+      }
+
+      // Let Cyprus close-up breathe, then reveal logo stroke-draw & menu as camera pulls back
+      introTimers.push(
+        window.setTimeout(() => {
+          document.body.classList.remove('is-booting');
+          if (introLabel) introLabel.textContent = 'ESTABLISHING P2P MESH // NONICORP';
+        }, 1250)
+      );
+
+      introTimers.push(
+        window.setTimeout(() => {
+          if (introLabel) introLabel.textContent = 'ONLINE // CYPRUS NODE ACTIVE';
+        }, 2400)
+      );
+
+      introTimers.push(window.setTimeout(finishIntro, 3150));
+
+      window.addEventListener('pointerdown', finishIntro, { once: true });
+      window.addEventListener('keydown', finishIntro, { once: true });
+    }, 180);
   }
 
-  runIntro();
+  function tryLaunch() {
+    if (earthReady && fontsReady) {
+      launchExperience();
+    }
+  }
+
+  setProgress(15);
+
+  window.addEventListener('nonicorp:earth-progress', (e) => {
+    const pct = e.detail && typeof e.detail.pct === 'number' ? e.detail.pct : 50;
+    setProgress(15 + pct * 0.72);
+  });
+
+  window.addEventListener('nonicorp:earth-ready', () => {
+    earthReady = true;
+    setProgress(fontsReady ? 100 : 90);
+    tryLaunch();
+  });
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      fontsReady = true;
+      setProgress(earthReady ? 100 : 82);
+      tryLaunch();
+    });
+  } else {
+    fontsReady = true;
+  }
+
+  // Safety fallback so a slow network/CDN never leaves the preloader stuck
+  window.setTimeout(() => {
+    if (!launchStarted) {
+      earthReady = true;
+      fontsReady = true;
+      launchExperience();
+    }
+  }, 6000);
 
   /* ------------------------------------------------------------------------
      3. Expandable '=' Navigation Menu
